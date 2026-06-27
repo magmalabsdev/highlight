@@ -1,0 +1,337 @@
+:root {
+  --bg: #15171b;
+  --panel: #1c1f24;
+  --panel-2: #23272e;
+  --border: #2c313a;
+  --text: #d7dbe0;
+  --text-dim: #8b929c;
+  --accent: #4a9eff;
+  --active: #e53e3e;
+  --idle: #2b6cb0;
+  --track-video: #b06ab3;
+  --track-audio: #d98a3a;
+  --row-h: 56px;
+  --ruler-h: 22px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: 48px 1fr minmax(200px, 38%);
+  grid-template-columns: 260px 1fr 290px;
+  grid-template-areas:
+    "top top top"
+    "left center right"
+    "timeline timeline timeline";
+  height: 100vh;
+  overflow: hidden;
+}
+
+.top {
+  grid-area: top;
+}
+.left {
+  grid-area: left;
+  border-right: 1px solid var(--border);
+}
+.center {
+  grid-area: center;
+  overflow: auto;
+}
+.right {
+  grid-area: right;
+  border-left: 1px solid var(--border);
+}
+.timeline {
+  grid-area: timeline;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--panel);
+  height: 100%;
+  overflow: auto;
+}
+.panel-head {
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+.panel-body {
+  padding: 12px;
+}
+
+/* Top bar */
+.topbar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+.topbar .spacer {
+  flex: 1;
+}
+.topbar .timecode {
+  font-variant-numeric: tabular-nums;
+  font-family: "SF Mono", Menlo, monospace;
+  color: var(--text);
+  background: #0e0f12;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+button {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 12px;
+}
+button:hover {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+button.primary:hover {
+  filter: brightness(1.08);
+}
+
+/* Imports */
+.import-drop {
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--text-dim);
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+.import-drop.drag {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.track-item {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  background: var(--panel-2);
+}
+.track-item.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.track-item .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kind-badge {
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.kind-badge.video {
+  background: var(--track-video);
+  color: #fff;
+}
+.kind-badge.audio {
+  background: var(--track-audio);
+  color: #1a1a1a;
+}
+.track-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.muted {
+  color: var(--text-dim);
+}
+.progress {
+  height: 4px;
+  background: #0e0f12;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+}
+
+/* Settings */
+.field {
+  margin-bottom: 14px;
+}
+.field label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: var(--text-dim);
+}
+.field .val {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.field input[type="range"] {
+  width: 100%;
+}
+.section-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 4px 0 10px;
+  font-weight: 700;
+}
+
+/* Center analysis */
+.analysis {
+  padding: 14px;
+}
+.tag-pill {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: #11141a;
+  font-size: 14px;
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+.metric {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.metric .k {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.metric .v {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.frames figure {
+  margin: 0;
+}
+.frames img {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #000;
+  display: block;
+}
+.frames figcaption {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.conf-bar {
+  height: 8px;
+  background: #0e0f12;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.conf-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #555, var(--accent));
+}
+.empty-hint {
+  color: var(--text-dim);
+  padding: 40px 14px;
+  text-align: center;
+}
+
+/* Timeline */
+.timeline-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.timeline-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.timeline-canvas-wrap {
+  position: relative;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.legend .swatch {
+  width: 40px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #2b6cb0, #ffffff, #e53e3e);
+}
+.spectrum-canvas,
+.timeline-canvas {
+  display: block;
+}

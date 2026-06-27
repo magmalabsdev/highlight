@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn[standard]>=0.34
+python-multipart>=0.0.20
+numpy>=1.26,<2.2
+numba>=0.61
+scipy>=1.11
+opencv-python-headless>=4.10
+librosa>=0.10.2
+soundfile>=0.12
+pydantic>=2.9
+pytest>=8.0
