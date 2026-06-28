@@ -1,15 +1,30 @@
 import type { MediaInfo, Segment, Settings, SpectrumData, TrackKind } from "./types";
 
+/**
+ * Absolute base URL for the backend API.
+ *
+ * In local dev this is left empty so requests go to `/api/...` and the Vite
+ * dev-server proxy forwards them to the FastAPI server (see vite.config.ts).
+ * In a deployed build (e.g. the Vercel static frontend) set `VITE_API_BASE` to
+ * the backend's public origin, e.g. `https://av-analyzer-api.onrender.com`.
+ */
+const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/$/, "");
+
+/** Build a fully-qualified API URL from a `/api/...` path. */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export async function uploadFile(file: File): Promise<MediaInfo> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/uploads", { method: "POST", body: form });
+  const res = await fetch(apiUrl("/api/uploads"), { method: "POST", body: form });
   if (!res.ok) throw new Error(`upload failed: ${res.status}`);
   return res.json();
 }
 
 export function streamUrl(mediaId: string): string {
-  return `/api/media/${mediaId}/stream`;
+  return apiUrl(`/api/media/${mediaId}/stream`);
 }
 
 export function frameUrl(
@@ -23,7 +38,7 @@ export function frameUrl(
     diff: diff ? "true" : "false",
     frame_interval_s: String(frameIntervalS),
   });
-  return `/api/media/${mediaId}/frame?${p}`;
+  return apiUrl(`/api/media/${mediaId}/frame?${p}`);
 }
 
 export async function fetchSpectrum(
@@ -36,7 +51,7 @@ export async function fetchSpectrum(
     audio_window_ms: String(settings.audio_window_ms),
     baseline_percentile: String(settings.baseline_percentile),
   });
-  const res = await fetch(`/api/media/${mediaId}/spectrum?${p}`);
+  const res = await fetch(apiUrl(`/api/media/${mediaId}/spectrum?${p}`));
   if (!res.ok) throw new Error(`spectrum failed: ${res.status}`);
   return res.json();
 }
@@ -46,7 +61,7 @@ export async function startAnalyze(
   kind: TrackKind,
   settings: Settings
 ): Promise<string> {
-  const res = await fetch("/api/analyze", {
+  const res = await fetch(apiUrl("/api/analyze"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ media_id: mediaId, kind, settings }),
@@ -70,7 +85,7 @@ export function subscribeJob(
   jobId: string,
   onUpdate: (u: JobUpdate) => void
 ): () => void {
-  const es = new EventSource(`/api/jobs/${jobId}/events`);
+  const es = new EventSource(apiUrl(`/api/jobs/${jobId}/events`));
   es.onmessage = (ev) => {
     const u = JSON.parse(ev.data) as JobUpdate;
     onUpdate(u);
