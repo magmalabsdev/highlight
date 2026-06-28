@@ -58,6 +58,15 @@ class Settings(BaseModel):
         description="dB above the noise floor treated as fully active (score=1).",
     )
 
+    # --- video region mask ---
+    exclude_mask: Optional[str] = Field(
+        None,
+        description=(
+            "Optional base64 PNG (RGBA) at the analysis resolution; painted pixels "
+            "(alpha>127) are excluded from the frame-difference. Video only."
+        ),
+    )
+
 
 class Segment(BaseModel):
     """One analyzed time slice of a track."""

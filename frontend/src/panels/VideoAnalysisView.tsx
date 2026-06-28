@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { frameUrl } from "../api";
 import { useDebounced } from "../hooks";
 import type { Segment, Track } from "../types";
+import MaskEditor from "./MaskEditor";
 
 export default function VideoAnalysisView(props: {
   track: Track;
@@ -11,32 +13,33 @@ export default function VideoAnalysisView(props: {
   const interval = track.settings.frame_interval_s;
   const dt = useDebounced(Math.max(0, t), 150);
   const prevT = Math.max(0, dt - interval);
+  const mask = track.settings.exclude_mask;
+  const [excludedPct, setExcludedPct] = useState(0);
 
   return (
     <div>
-      <div className="frames">
+      <MaskEditor track={track} frameT={dt} onExcludedChange={setExcludedPct} />
+
+      <div className="frames" style={{ marginTop: 10 }}>
         <figure>
           <img src={frameUrl(track.mediaId, prevT, false, interval)} alt="previous frame" />
           <figcaption>Previous sample · {prevT.toFixed(2)}s</figcaption>
         </figure>
         <figure>
-          <img src={frameUrl(track.mediaId, dt, false, interval)} alt="current frame" />
-          <figcaption>Current frame · {dt.toFixed(2)}s</figcaption>
+          <div className="img-wrap">
+            <img src={frameUrl(track.mediaId, dt, true, interval)} alt="difference heatmap" />
+            {mask && <img className="mask-overlay" src={mask} alt="excluded regions" />}
+          </div>
+          <figcaption>What changed (excluded regions dimmed red) · warm = more change</figcaption>
         </figure>
       </div>
-      <figure style={{ margin: "10px 0 0" }}>
-        <img src={frameUrl(track.mediaId, dt, true, interval)} alt="difference heatmap" />
-        <figcaption>
-          What changed between {prevT.toFixed(2)}s and {dt.toFixed(2)}s (warm = more change)
-        </figcaption>
-      </figure>
 
       {seg ? (
         <div className="metric-grid">
           <Metric k="Changed pixels" v={`${((seg.changed_fraction ?? 0) * 100).toFixed(1)}%`} />
+          <Metric k="Excluded area" v={`${excludedPct}%`} />
           <Metric k="Activity score" v={seg.score.toFixed(2)} />
           <Metric k="Confidence" v={`${Math.round(seg.confidence * 100)}%`} />
-          <Metric k="Segment" v={`${seg.start.toFixed(1)}–${seg.end.toFixed(1)}s`} />
         </div>
       ) : (
         <p className="muted" style={{ marginTop: 12 }}>

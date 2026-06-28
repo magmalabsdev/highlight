@@ -8,8 +8,13 @@ import soundfile as sf
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import base64  # noqa: E402
+
+import cv2  # noqa: E402
+
 from app.analysis.audio import analyze_audio  # noqa: E402
 from app.analysis.classify import classify, confidence_from  # noqa: E402
+from app.analysis.video import _decode_mask  # noqa: E402
 from app.analysis.types import Settings  # noqa: E402
 
 
@@ -26,6 +31,36 @@ def test_classify_graded():
     assert classify(0.25, 1.0) == "likely-idle"
     assert classify(0.6, 1.0) == "possibly-active"
     assert classify(0.4, 1.0) == "possibly-idle"
+
+
+def _mask_b64(excluded_left_half: bool, w=320, h=180, with_prefix=False) -> str:
+    """Build an RGBA PNG mask: left half painted (alpha=255) if requested."""
+    img = np.zeros((h, w, 4), dtype=np.uint8)
+    if excluded_left_half:
+        img[:, : w // 2] = (0, 0, 255, 255)  # red, opaque
+    ok, buf = cv2.imencode(".png", img)
+    b64 = base64.b64encode(buf.tobytes()).decode()
+    return f"data:image/png;base64,{b64}" if with_prefix else b64
+
+
+def test_decode_mask_basic():
+    assert _decode_mask(None) is None
+    assert _decode_mask("") is None
+    # Fully transparent mask -> nothing excluded -> None.
+    assert _decode_mask(_mask_b64(False)) is None
+
+    m = _decode_mask(_mask_b64(True))
+    assert m is not None and m.shape == (180, 320)
+    assert m[:, :160].all()        # left half excluded
+    assert not m[:, 160:].any()    # right half included
+
+
+def test_decode_mask_strips_data_url_and_resizes():
+    # data-URL prefix is tolerated, and a non-analysis-resolution mask is resized.
+    small = _mask_b64(True, w=64, h=36, with_prefix=True)
+    m = _decode_mask(small)
+    assert m is not None and m.shape == (180, 320)
+    assert m[:, :150].all() and not m[:, 170:].any()
 
 
 def test_confidence_monotonic():

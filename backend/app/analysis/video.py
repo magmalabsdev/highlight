@@ -9,6 +9,7 @@ center panel via fast ffmpeg input seeking.
 """
 from __future__ import annotations
 
+import base64
 import re
 import subprocess
 from typing import Callable, Optional
@@ -24,6 +25,33 @@ _FRAME_BYTES = _W * _H     # gray = 1 byte/pixel
 _PTS_RE = re.compile(rb"pts_time:([0-9]+\.?[0-9]*)")
 
 
+def _decode_mask(s: Optional[str]) -> Optional[np.ndarray]:
+    """Decode a base64 PNG exclusion mask into a (H, W) bool array where True =
+    excluded. Painted pixels are identified by their alpha channel."""
+    if not s:
+        return None
+    if "," in s:  # strip a data-URL prefix if present
+        s = s.split(",", 1)[1]
+    try:
+        raw = base64.b64decode(s)
+    except (ValueError, base64.binascii.Error):
+        return None
+    arr = np.frombuffer(raw, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
+    if img is None:
+        return None
+    if img.ndim == 3 and img.shape[2] == 4:
+        chan = img[:, :, 3]            # alpha = painted region
+    elif img.ndim == 3:
+        chan = img.max(axis=2)         # no alpha: any non-black pixel
+    else:
+        chan = img
+    if chan.shape != (_H, _W):
+        chan = cv2.resize(chan, (_W, _H), interpolation=cv2.INTER_NEAREST)
+    excluded = chan > 127
+    return excluded if excluded.any() else None
+
+
 def analyze_video(
     path: str,
     settings: Settings,
@@ -32,6 +60,12 @@ def analyze_video(
 ) -> TrackAnalysis:
     interval = settings.frame_interval_s
     dur = float(duration or 0.0)
+
+    # Region mask (True = excluded). The changed-pixel fraction is measured over
+    # only the remaining (included) pixels.
+    excluded = _decode_mask(settings.exclude_mask)
+    included = None if excluded is None else ~excluded
+    inc_count = int(included.sum()) if included is not None else _FRAME_BYTES
 
     if progress_cb:
         progress_cb(0.1, "decoding keyframes")
@@ -73,7 +107,13 @@ def analyze_video(
             continue
 
         d = cv2.absdiff(frame, prev)
-        changed_fraction = float((d > settings.pixel_threshold).mean())
+        dd = d > settings.pixel_threshold
+        if included is None:
+            changed_fraction = float(dd.mean())
+        elif inc_count > 0:
+            changed_fraction = float(np.count_nonzero(dd & included)) / inc_count
+        else:  # whole frame excluded -> nothing to measure
+            changed_fraction = 0.0
         score = clamp01(changed_fraction / settings.active_fraction_ref)
         conf = confidence_from(score, 1.0)
         segments.append(

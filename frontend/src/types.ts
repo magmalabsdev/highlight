@@ -40,6 +40,8 @@ export interface Settings {
   audio_window_ms: number;
   baseline_percentile: number;
   active_ref_db: number;
+  // base64 PNG (RGBA) region mask; painted pixels are excluded from analysis. Video only.
+  exclude_mask?: string | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   audio_window_ms: 250,
   baseline_percentile: 15,
   active_ref_db: 15,
+  exclude_mask: null,
 };
 
 export interface MediaInfo {

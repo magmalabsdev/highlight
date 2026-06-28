@@ -1,8 +1,13 @@
 import { useStore } from "../store";
 import type { Settings } from "../types";
 
+// Only the numeric settings are slider-editable here (exclude_mask is a string).
+type NumericSettingKey = {
+  [K in keyof Settings]-?: Settings[K] extends number ? K : never;
+}[keyof Settings];
+
 interface FieldDef {
-  key: keyof Settings;
+  key: NumericSettingKey;
   label: string;
   min: number;
   max: number;
